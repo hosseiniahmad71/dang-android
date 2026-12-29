@@ -36,25 +36,11 @@ public class TravelTest {
   assertTrue("Travel WebView callback timed out",latch.await(10,TimeUnit.SECONDS));
   return "true".equals(response.get());
  }
- @Test public void travelDashboardSwitchDoesNotWhiteScreen() throws Exception {
+ @Test public void householdDashboardDoesNotExposeTravel() throws Exception {
   boolean ready=false;
-  for(int i=0;i<160;i++){if(evaluate("document.querySelector('.travel-entry-banner button')")){ready=true;break;}Thread.sleep(150);}
-  assertTrue("Home dashboard never loaded",ready);
-  assertTrue("Travel entry click failed",evaluate("(document.querySelector('.travel-entry-banner button').click(),true)"));
-  boolean opened=false;
-  for(int i=0;i<80;i++){if(evaluate("!!document.querySelector('.travel-page .travel-tabs')")){opened=true;break;}Thread.sleep(150);}
-  assertTrue("Separate travel UI did not render",opened);
-  assertTrue("New companion editor missing",evaluate("(document.querySelector('.travel-new-shortcut')?.click(),true)"));
-  boolean editor=false;
-  for(int i=0;i<50;i++){if(evaluate("!!document.querySelector('.travel-member-input-row input')")){editor=true;break;}Thread.sleep(100);}
-  assertTrue("Professional member input did not render",editor);
-  assertTrue("Comma-separated textarea still present",evaluate("!document.querySelector('.travel-page textarea')"));
-
-  assertTrue("Return home button missing",evaluate("!!document.querySelector('.travel-shell .topbar-actions button')"));
-  assertTrue("Return click failed",evaluate("(document.querySelector('.travel-shell .topbar-actions button').click(),true)"));
-  boolean home=false;
-  for(int i=0;i<80;i++){if(evaluate("!!document.querySelector('.travel-entry-banner')")){home=true;break;}Thread.sleep(150);}
-  assertTrue("House dashboard not restored",home);
+  for(int i=0;i<160;i++){if(evaluate("!!document.querySelector('.metric-grid')")){ready=true;break;}Thread.sleep(150);}
+  assertTrue("Household dashboard did not render",ready);
+  assertTrue("Travel UI must not be exposed",evaluate("!document.querySelector('.travel-entry-banner, .travel-page, .travel-shell')"));
  }
  @Test public void separateTravelRowsPersistWithoutMutatingHousehold() throws Exception {
   DongDatabase db=new DongDatabase(InstrumentationRegistry.getInstrumentation().getTargetContext());
@@ -90,3 +76,4 @@ public class TravelTest {
   } finally {db.close();}
  }
 }
+

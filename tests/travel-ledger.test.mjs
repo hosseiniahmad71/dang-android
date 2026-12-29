@@ -62,7 +62,8 @@ test('storage APIs remain separate and include transaction revision and independ
  for(const x of [java,server]){assert.match(x,/travel_state/);assert.match(x,/travel_backups/)}
  assert.match(bridge,/case "travelGet"/);assert.match(bridge,/case "travelSave"/);
  assert.match(native,/validateTravelChange\(old.travel,x.travel\)/);
- assert.match(main,/onTravel=\{\(\)=>setSpace\('travel'\)\}/);
+ assert.doesNotMatch(main,/<TravelView|travel-entry-banner/);
  assert.match(ui,/dong-travel-backup/);
  assert.doesNotMatch(ui,/store\.events|contributionOverrides|startPeriod/);
 });
+

@@ -6,7 +6,7 @@ import {persianMonth,monthStart} from './native-ledger.mjs';
 
 export const providerRule=(provider,count)=>{
  const n=String(provider).replace(/[\s\u200c\u200d\-]/g,'').replace(/ي/g,'ی');
- if(n.includes('تارا'))return 'tara-two';
+ if(n.includes('تارا'))return Number(count)===3?'tara-three':'tara-two';
  if(n.includes('اسنپپی')||n.includes('دیجیپی'))return Number(count)===1?'pay-next-month':'four-with-downpayment';
  return 'custom';
 };
@@ -19,6 +19,7 @@ export function buildProviderSchedule({provider,count,total,purchaseDate,firstDu
  const n=Number(count);if(!Number.isSafeInteger(total)||total<=0||!Number.isInteger(n)||n<1||n>36||total<n)throw Error('مبلغ و تعداد اقساط معتبر نیست.');
  const policy=providerRule(provider,n);
  if(policy==='tara-two'&&n!==2)throw Error('تارا پیش‌فرض دو قسط دارد.');
+ if(policy==='tara-three'&&n!==3)throw Error('تارا سه‌قسطه به سه قسط نیاز دارد.');
  if(policy==='four-with-downpayment'&&n!==4)throw Error('پرداخت چهارمرحله‌ای به چهار قسط نیاز دارد.');
  if(policy==='pay-next-month'&&n!==1)throw Error('تسویه یک‌قسطه باید یک قسط داشته باشد.');
  const startPeriod=persianMonth(purchaseDate),sameDay=isoDay(purchaseDate);
@@ -26,6 +27,7 @@ export function buildProviderSchedule({provider,count,total,purchaseDate,firstDu
  return Array.from({length:n},(_,i)=>{
   let dueDate;
   if(policy==='tara-two')dueDate=dateOf(monthOffset(startPeriod,i+1),sameDay);
+  else if(policy==='tara-three')dueDate=monthStart(monthOffset(startPeriod,i+1));
   else if(policy==='four-with-downpayment')dueDate=i===0?purchaseDate:monthStart(monthOffset(startPeriod,i));
   else if(policy==='pay-next-month')dueDate=monthStart(monthOffset(startPeriod,1));
   else {const first=firstDue||purchaseDate;dueDate=dateOf(monthOffset(persianMonth(first),i),isoDay(first));}

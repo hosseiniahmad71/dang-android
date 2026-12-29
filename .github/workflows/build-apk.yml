@@ -72,7 +72,7 @@ jobs:
           echo 'DONG_KEY_PASSWORD=ci-validation-only' >> "$GITHUB_ENV"
       - name: Build release payload for runtime validation
         run: cd android && gradle --no-daemon assembleRelease assembleReleaseAndroidTest -PdongTestBuildType=release
-      - name: Build previous 1.0.3 with the same disposable CI signing key
+      - name: Build previous release with the same disposable CI signing key
         run: |
           set -euo pipefail
           BASE_COMMIT="$(node -p "require('./release/release.json').previousRelease.sourceCommit")"
@@ -139,3 +139,4 @@ jobs:
       - name: Remove disposable CI key
         if: always()
         run: rm -f "$RUNNER_TEMP/dong-validation.jks"
+

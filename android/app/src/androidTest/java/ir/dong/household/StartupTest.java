@@ -181,7 +181,7 @@ public class StartupTest {
   until("document.querySelector('.metric-grid')");
   tap(".mobile-nav button","تنظیمات");
   until("document.querySelector('.settings-stack')");
-  assertEquals("true",js("return document.querySelector('.page-heading .count-badge').textContent.includes('V1.0.6')"));
+  assertEquals("true",js("return document.querySelector('.page-heading .count-badge').textContent.includes('V1.0.7')"));
   tap(".mobile-nav button","داشبورد");
   until("document.querySelector('.metric-grid')");
   js("window.selectorWidth=innerWidth;document.querySelector('.period-top .select-trigger').click();return true");
@@ -262,3 +262,4 @@ public class StartupTest {
   until("!window.retryMarker && document.querySelector('.app-shell') && document.getElementById('startup-panel').hidden");assertEquals(4,eventCount());
  }
 }
+

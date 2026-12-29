@@ -29,15 +29,16 @@ test('every dashboard amount opens its own page rather than expanding a wall of 
  assert.match(css,/\.metric-button:focus-visible/);
 });
 test('settings and both app spaces read the same release version, not V1.0.3',()=>{
- assert.equal(release.versionName,'1.0.6');
- assert.equal(release.versionCode,22);
- assert.equal(release.previousRelease.versionCode,21);
+ assert.equal(release.versionName,'1.0.7');
+ assert.equal(release.versionCode,23);
+ assert.equal(release.previousRelease.versionCode,22);
  assert.equal(release.applicationId,'ir.dong.household');
- assert.match(gradle,/versionCode 22/);
- assert.match(gradle,/versionName '1.0.6'/);
+ assert.match(gradle,/versionCode 23/);
+ assert.match(gradle,/versionName '1.0.7'/);
  assert.match(settings,/import release from '\.\.\/release\/release\.json';/);
  assert.match(settings,/نسخه V\{release\.versionName\}/);
  assert.doesNotMatch(settings,/نسخه V1\.0\.3/);
  assert.match(source,/نسخه رسمی \{release\.versionName\}/);
- assert.match(source,/Dong \{release\.versionName\}/);
+ assert.doesNotMatch(source,/<TravelView|travel-entry-banner/);
 });
+

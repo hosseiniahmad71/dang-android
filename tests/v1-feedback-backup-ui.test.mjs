@@ -23,7 +23,7 @@ test('operations acknowledge persistence only after successful SQLite commit',()
 });
 
 test('V1 branding and backup instructions cannot regress to 7.3.1',()=>{
- assert.equal(config.versionName,'1.0.6');
+ assert.equal(config.versionName,'1.0.7');
  assert.equal(config.applicationId,'ir.dong.household');
  assert.match(app,/نسخه رسمی \{release\.versionName\}/);
  assert.match(settings,/نسخه V\{release\.versionName\}/);
@@ -41,7 +41,7 @@ test('Dong is the customer-facing English brand, technical identifiers reflect n
  const native=readFileSync('src/native-bridge.ts','utf8');
  const database=readFileSync('src/database.ts','utf8');
  const strings=readFileSync('android/app/src/main/res/values/strings.xml','utf8');
- assert.match(boot,/Dong V1\.0\.6 startup diagnostic/);
+ assert.match(boot,/Dong V1\.0\.7 startup diagnostic/);
  assert.match(boot,/dong-startup-diagnostic\.txt/);
  assert.doesNotMatch(boot,/DANG 7\.3 startup diagnostic/);
  assert.equal((native.match(/const filename=`dong-/g)||[]).length,2);
@@ -51,3 +51,4 @@ test('Dong is the customer-facing English brand, technical identifiers reflect n
  assert.equal(config.applicationId,'ir.dong.household');
  assert.match(database,/format:'dang-backup'/);
 });
+
