@@ -15,9 +15,9 @@ public class UpgradeTest {
   android.content.Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
   JSONObject state=new JSONObject();
   state.put("house",db.get());
-  state.put("travel",db.getTravel());
+  state.put("travel",new LegacyArchive(db).getTravel());
   state.put("houseBackups",db.list());
-  state.put("travelBackups",db.listTravelBackups());
+  state.put("travelBackups",new LegacyArchive(db).listTravelBackups());
   JSONArray ledger=new JSONArray(),contracts=new JSONArray();
   try(android.database.Cursor c=db.getReadableDatabase().rawQuery(
     "SELECT id,kind,date,amount_toman,payload,revision FROM ledger_events ORDER BY id",null)){
@@ -81,9 +81,9 @@ public class UpgradeTest {
    .put("kind","family").put("date","2026-10-30")
    .put("participants",participants).put("expenses",expenses)
    .put("settlements",new JSONArray());
-  db.saveTravel(new JSONObject().put("version",1).put("trips",new JSONArray().put(trip)),0);
+  new LegacyArchive(db).saveTravel(new JSONObject().put("version",1).put("trips",new JSONArray().put(trip)),0);
   assertEquals(2,db.get().getJSONObject("store").getJSONArray("events").length());
-  assertEquals(1,db.getTravel().getJSONObject("travel").getJSONArray("trips").length());
+  assertEquals(1,new LegacyArchive(db).getTravel().getJSONObject("travel").getJSONArray("trips").length());
   exportSnapshot(db,"before");
  }
  @Test public void verifyAfterUpdate() throws Exception {
@@ -98,15 +98,16 @@ public class UpgradeTest {
   assertEquals("upgrade-pay",store.getJSONArray("events").getJSONObject(1).getString("id"));
   assertEquals(1,store.getJSONArray("plans").length());
   assertEquals("upgrade-plan",store.getJSONArray("plans").getJSONObject(0).getString("id"));
-  JSONObject travel=db.getTravel();
+  JSONObject travel=new LegacyArchive(db).getTravel();
   assertEquals(1,travel.getInt("revision"));
   JSONArray trips=travel.getJSONObject("travel").getJSONArray("trips");
   assertEquals(1,trips.length());
   assertEquals("upgrade-trip",trips.getJSONObject(0).getString("id"));
   assertEquals(101,trips.getJSONObject(0).getJSONArray("expenses").getJSONObject(0).getInt("amount"));
-  assertTrue("Travel backup must survive upgrade",db.listTravelBackups().length()>=1);
+  assertTrue("Travel backup must survive upgrade",new LegacyArchive(db).listTravelBackups().length()>=1);
   String phase=InstrumentationRegistry.getArguments().getString("snapshot","after");
   if(!phase.equals("after")&&!phase.equals("after-reopen"))throw new IllegalArgumentException("Invalid snapshot phase");
   exportSnapshot(db,phase);
  }
 }
+

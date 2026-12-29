@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {TRAVEL_CATEGORIES,EMPTY_TRAVEL,validateTravel,validateTravelChange,summarizeTrip} from '../src/travel-ledger.mjs';
+import {TRAVEL_CATEGORIES,EMPTY_TRAVEL,validateTravel,validateTravelChange,summarizeTrip} from './travel-ledger.mjs';
 import {readFileSync} from 'node:fs';
 const p=()=>({id:randomUUID(),name:'همسفر'});
 function trip(){
@@ -52,18 +52,10 @@ test('prior travel records cannot be silently removed, rewritten or mixed with h
  const deleted=structuredClone(previous);deleted.trips=[];
  assert.throws(()=>validateTravelChange(previous,deleted),/حذف سفر/);
 });
-test('storage APIs remain separate and include transaction revision and independent backups',()=>{
+test('historical travel data survives without a household UI',()=>{
  const java=readFileSync('android/app/src/main/java/ir/dong/household/DongDatabase.java','utf8');
- const bridge=readFileSync('android/app/src/main/java/ir/dong/household/MainActivity.java','utf8');
- const native=readFileSync('src/native-runtime.mjs','utf8');
- const server=readFileSync('server/store.mjs','utf8');
- const main=readFileSync('src/main.tsx','utf8');
- const ui=readFileSync('src/travel.tsx','utf8');
- for(const x of [java,server]){assert.match(x,/travel_state/);assert.match(x,/travel_backups/)}
- assert.match(bridge,/case "travelGet"/);assert.match(bridge,/case "travelSave"/);
- assert.match(native,/validateTravelChange\(old.travel,x.travel\)/);
- assert.doesNotMatch(main,/<TravelView|travel-entry-banner/);
- assert.match(ui,/dong-travel-backup/);
- assert.doesNotMatch(ui,/store\.events|contributionOverrides|startPeriod/);
+ const archive=readFileSync('android/app/src/androidTest/java/ir/dong/household/LegacyArchive.java','utf8');
+ assert.match(archive,/travel_state/);assert.match(archive,/travel_backups/);
+ assert.doesNotMatch(java,/travel_state|travel_backups|saveTravel/);
+ assert.doesNotMatch(java,/DROP TABLE/i);
 });
-

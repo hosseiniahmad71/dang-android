@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {EMPTY_TRAVEL,TRAVEL_CATEGORIES,validateTravel,validateTravelChange,summarizeTrip} from '../src/travel-ledger.mjs';
+import {EMPTY_TRAVEL,TRAVEL_CATEGORIES,validateTravel,validateTravelChange,summarizeTrip} from './travel-ledger.mjs';
 
 const NAMES=['احمد','مریم','علی','سارا','رضا','نرگس','میلاد','نگار','امیر','الهام'];
 const groupModes=['unpaid','partial','settled-2','settled-3'];
@@ -95,26 +95,8 @@ test('cross-trip isolation, partial/complete settlement and audit tampering',()=
  const erased=structuredClone(data);erased.trips.splice(2,1);
  assert.throws(()=>validateTravelChange(data,erased),/حذف سفر/);
 });
-test('professional UI replaces comma textarea with chips and hides implementation details',()=>{
- const ui=readFileSync('src/travel.tsx','utf8');
- const css=readFileSync('src/style.css','utf8');
- assert.match(ui,/travel-member-chips/);
- assert.match(ui,/travel-member-input-row/);
- assert.match(ui,/travel-member-suggestions/);
- assert.match(ui,/addCompanion\(memberInput\)/);
- assert.match(ui,/aria-label=\{`حذف \$\{name\}`\}/);
- assert.match(ui,/travel-info-toggle/);
- assert.match(ui,/travel-hero/);
- assert.match(ui,/travel-create-cta/);
- assert.doesNotMatch(ui,/textarea rows=\{3\} value=\{newPeople\}/);
- assert.doesNotMatch(ui,/>[^<]*(?:SQLite|SQL)[^<]*</);
- assert.match(css,/@media\(max-width:390px\)/);
-});
-test('no household ledger writes are mixed into travel persistence',()=>{
- const java=readFileSync('android/app/src/main/java/ir/dong/household/DongDatabase.java','utf8');
- const ui=readFileSync('src/travel.tsx','utf8');
- assert.match(java,/travel_state/);
- assert.match(java,/travel_backups/);
- assert.match(java,/saveTravel\(JSONObject travel,int expectedRevision\)/);
- assert.doesNotMatch(ui,/saveStore\(|contributionOverrides|setPeriodLock\(/);
+test('retired travel features are not reachable from household builds',()=>{
+ for(const file of ['src/main.tsx','src/style.css','src/native-runtime.mjs','src/database.ts','server/server.mjs','android/app/src/main/java/ir/dong/household/MainActivity.java']){
+ assert.doesNotMatch(readFileSync(file,'utf8'),/travel-entry|TravelView|travelSave|travelGet|travel-ledger|api.?.?travel/i);
+ }
 });

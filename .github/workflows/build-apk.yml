@@ -61,6 +61,8 @@ jobs:
         run: node --test tests/finance-v71.test.mjs tests/v71-ui-contract.test.mjs
       - name: Test financial start boundary, card-owner attribution and cancellation history
         run: node --test tests/v72-period-purchase-history.test.mjs
+      - name: Reconcile annual UI finance report
+        run: npm run test:audit
       - name: Run complete regression suite
         run: node --test tests/*.test.mjs tests/ui-contract.test.cjs
       - name: Prepare disposable CI-only validation signer

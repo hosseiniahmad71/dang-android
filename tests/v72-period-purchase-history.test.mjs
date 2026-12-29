@@ -10,7 +10,7 @@ const utils=readFileSync('src/utils.ts','utf8');
 const settings=readFileSync('src/settings.tsx','utf8');
 const picker=readFileSync('src/controls.tsx','utf8');
 const css=readFileSync('src/style.css','utf8');
-const runtime=readFileSync('src/native-runtime.mjs','utf8');
+const operations=readFileSync('src/operations.tsx','utf8');
 const base=()=>({
  version:3,providers:['سایر'],backupPolicy:'change',googleClientId:'',
  archivedMembers:[],archivedAccounts:[],archivedCategories:[],archivedProviders:[],
@@ -27,17 +27,17 @@ const purchase=(date,extra={})=>({
 });
 
 test('financial start is selectable from Mehr 1405 and used by dashboard, settings and calendar',()=>{
- assert.ok(utils.includes("MIN_FINANCIAL_PERIOD='1405/07'"));
- assert.ok(main.includes('earlier<minPeriod?minPeriod:earlier'));
- assert.ok(settings.includes('earlier<minPeriod?minPeriod:earlier'));
- assert.ok(settings.includes('<SearchSelect label="شروع دوره‌های دنگ"'));
+ assert.ok(utils.includes("MIN_FINANCIAL_PERIOD = '1405/07'"));
+ assert.ok(readFileSync('src/period-options.ts','utf8').includes('earlier < minPeriod ? minPeriod : earlier'));
+ assert.ok(settings.includes('periodOptions(month, store.startPeriod)'));
+ assert.ok(settings.includes('label="شروع دوره‌های دنگ"'));
  assert.ok(settings.includes('setStartPeriod(startCandidate)'));
  assert.ok(main.includes('setStartPeriod={changeStartPeriod}'));
- assert.ok(main.includes('periodOptions(period,store.startPeriod)'));
- assert.ok(picker.includes('minPeriod=MIN_FINANCIAL_PERIOD'));
- assert.ok(picker.includes('canGoBack=offsetMonth(view,-1)>=minPeriod'));
- assert.ok(picker.includes('disabled={iso<minDate}'));
- assert.ok(picker.includes('if(iso<minDate)return'));
+ assert.ok(main.includes('periodOptions(period, store.startPeriod)'));
+ assert.ok(picker.includes('minPeriod = MIN_FINANCIAL_PERIOD'));
+ assert.ok(picker.includes('canGoBack = offsetMonth(view, -1) >= minPeriod'));
+ assert.ok(picker.includes('disabled={iso < minDate}'));
+ assert.ok(picker.includes('if (iso < minDate) return'));
 });
 test('changing to Aban starts dues then; Mehr has zero obligation, no earlier financial event',()=>{
  const s=base(),aban='1405/08';
@@ -78,27 +78,27 @@ test('New installment contracts with pre-Mehr purchase dates are rejected',()=>{
   category:'خانه',createdDate:before,total:100_000,
   installments:[{id:'inst-1',dueDate:first,amount:100_000}]};
  // Even if other contract fields change, it must not be accepted silently.
- assert.match(runtime,/persianMonth\(p.createdDate\)<next.startPeriod/);
+ assert.throws(()=>validateTransition(s,{...s,plans:[plan]}),/شروع انتخابی/);
  assert.notEqual(plan.createdDate,first);
 });
 test('Cash purchase automatically derives payer from the chosen card owner',()=>{
- const block=main.slice(main.indexOf('function PurchaseForm('),main.indexOf('function DepositForm('));
- assert.match(block,/paidBy=acct\?\.kind==='personal'\?\(acct.ownerId\|\|''\):''/);
- assert.match(block,/paidById:privatePay&&!isFunded\?paidBy:''/);
+ const block=operations.slice(operations.indexOf('function PurchaseForm('),operations.indexOf('function DepositForm('));
+ assert.match(block,/paidBy = acct\?\.kind === 'personal' \? acct.ownerId \|\| '' : ''/);
+ assert.match(block,/paidById: privatePay && !isFunded \? paidBy : ''/);
  assert.doesNotMatch(block,/<SearchSelect label="عضوی که با پول خودش پرداخت کرده"/);
  assert.match(block,/پرداخت‌کننده \(از مالک کارت\)/);
- assert.match(block,/acct.ownerId!==paidBy/);
+ assert.match(block,/acct.ownerId !== paidBy/);
 });
 test('Cancellation needs warning only and remains on original history row',()=>{
- const block=main.slice(main.indexOf('function HistoryView('),main.indexOf('function OperationsView('));
- assert.match(block,/if\(event.kind==='reversal'\)return false/);
- assert.match(block,/role="dialog" aria-modal="true"/);
- assert.match(block,/void onReverse\(pending.id,'ابطال با تأیید مدیر'\)/);
+ const block=readFileSync('src/history.tsx','utf8');
+ assert.match(block,/if \(event.kind === 'reversal'\) return false/);
+ assert.match(block,/role="dialog"\s+aria-modal="true"/);
+ assert.match(block,/void onReverse\(pending.id, 'ابطال با تأیید مدیر'\)/);
  assert.doesNotMatch(block,/window\.confirm\(/);
  assert.doesNotMatch(block,/window.prompt\('دلیل ابطال/);
  assert.match(block,/cancelled-stamp/);
- assert.match(block,/const cancelled=reversalByOriginal.get\(event.id\)/);
- assert.match(css,/\.cancelled-stamp\{/);
+ assert.match(block,/const cancelled = reversalByOriginal.get\(event.id\)/);
+ assert.match(css,/\.cancelled-stamp \{/);
 });
 test('Reversal still remains in immutable audit ledger and removes amount from totals',()=>{
  const s=base(),day=monthStart('1405/07'),e=purchase(day,{id:'cash-1'});
@@ -112,3 +112,4 @@ test('Reversal still remains in immutable audit ledger and removes amount from t
  assert.equal(withReversal.events.length,2); // one original+one audit, UI shows only original
  assert.equal(validateTransition(withOriginal,withReversal,{systemAction:'reverse'}).events.length,2);
 });
+

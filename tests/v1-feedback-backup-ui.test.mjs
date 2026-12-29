@@ -9,17 +9,17 @@ const settings=readFileSync('src/settings.tsx','utf8');
 const config=JSON.parse(readFileSync('release/release.json','utf8'));
 
 test('operations acknowledge persistence only after successful SQLite commit',()=>{
- const begin=app.indexOf('function commit(next:Store,successMessage=');
+ const begin=app.indexOf('function commit(next: Store, successMessage =');
  const end=app.indexOf('function update(',begin);
  assert.ok(begin>0&&end>begin,'Shared commit boundary must exist');
  const code=app.slice(begin,end);
  const save=code.indexOf('await saveStore(next)');
- const ok=code.indexOf('if(successMessage)setToast');
+ const ok=code.indexOf('if (successMessage)');
  assert.ok(save>=0&&ok>save,'Success must follow awaited SQLite save');
  assert.match(code,/setToast\('ثبت عملیات ناموفق بود/);
- assert.match(app,/commit\(next,name\);setToast\('در حال ثبت عملیات/);
- assert.match(app,/قرارداد اقساطی'\);setToast\('در حال ثبت قرارداد اقساط/);
- assert.match(app,/if\(!toast.includes\('با موفقیت'\)\)return/);
+ assert.match(app,/commit\(next, name\);\s*setToast\('در حال ثبت عملیات/);
+ assert.match(app,/قرارداد اقساطی'\);\s*setToast\('در حال ثبت قرارداد اقساط/);
+ assert.match(app,/if \(!toast.includes\('با موفقیت'\)\) return/);
 });
 
 test('V1 branding and backup instructions cannot regress to 7.3.1',()=>{
@@ -44,11 +44,11 @@ test('Dong is the customer-facing English brand, technical identifiers reflect n
  assert.match(boot,/Dong V1\.0\.7 startup diagnostic/);
  assert.match(boot,/dong-startup-diagnostic\.txt/);
  assert.doesNotMatch(boot,/DANG 7\.3 startup diagnostic/);
- assert.equal((native.match(/const filename=`dong-/g)||[]).length,2);
- assert.match(database,/const filename=`dong-/);
- assert.match(database,/a\.download=`dong-/);
+ assert.equal((native.match(/const filename = `dong-/g)||[]).length,2);
+ assert.match(database,/const filename = `dong-/);
+ assert.match(database,/a\.download = `dong-/);
  assert.match(strings,/>دُنگ</);
  assert.equal(config.applicationId,'ir.dong.household');
- assert.match(database,/format:'dang-backup'/);
+ assert.match(database,/format: 'dang-backup'/);
 });
 

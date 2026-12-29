@@ -103,17 +103,18 @@ test('reversals leave original immutable but zero audit impact and preserve hist
  assert.equal(audit.records.length,99);
 });
 test('dashboard routes, grouped cash and dues, and nontechnical Persian alerts are wired',()=>{
- const main=readFileSync('src/main.tsx','utf8');
+ const main=readFileSync('src/main.tsx','utf8')+readFileSync('src/dashboard.tsx','utf8');
  const views=readFileSync('src/audit-views.tsx','utf8');
  assert.match(main,/className="metric-grid"/);
- for(const type of ['cash','dues','expenses'])assert.match(main,new RegExp('openAudit\\("'+type+'"\\)'));
+ for(const type of ['cash','dues','expenses'])assert.ok(main.includes(`openAudit('${type}')`));
  assert.doesNotMatch(main,/<AuditSummaryCards/);
- assert.match(main,/onClick=\{\(\)=>openAudit\("member",m.id\)\}/);
- assert.match(main,/page==='audit'\?<AuditDetailView/);
+ assert.match(main,/onClick=\{\(\) => openAudit\('member', m.id\)\}/);
+ assert.match(main,/page === 'audit' \? \(\s*<AuditDetailView/);
  assert.match(views,/موجودی حساب اصلی/);
  assert.match(views,/پول صندوق نزد کارت‌ها/);
  assert.match(views,/جمع اعتبار خالص/);
- assert.match(views,/اعتبار خرید با پول شخصی/);
+ assert.match(views,/خرید با پول خود عضو/);
  assert.match(views,/جست‌وجوی گردش مالی/);
  assert.doesNotMatch(main,/اطلاعات در SQLite داخلی برنامه اندروید ذخیره می‌شوند/);
 });
+

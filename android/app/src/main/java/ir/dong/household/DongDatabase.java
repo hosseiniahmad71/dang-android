@@ -89,12 +89,12 @@ public final class DongDatabase extends SQLiteOpenHelper {
             if(next.optInt("version",-1)!=3 || !next.has("events") || !next.has("members") || !next.has("plans"))
                 throw new IllegalArgumentException("ساختار اطلاعات نامعتبر است.");
             int newRev=rev+1;
-            ContentValues cv=new ContentValues();cv.put("revision",newRev);cv.put("body",next.toString());cv.put("changed_at",now());
+            ContentValues cv=new ContentValues();cv.put("revision",newRev);String body = next.toString();cv.put("body",body);cv.put("changed_at",now());
             db.update("state",cv,"id=1",null);
             if(restore){db.delete("ledger_events",null,null);db.delete("installment_contracts",null,null);}
             mirror(db,next,newRev);
             ContentValues mut=new ContentValues();mut.put("revision",newRev);mut.put("at",now());mut.put("operation",restore?"restore":action.isEmpty()?"save":action);
-            mut.put("before_hash",sha(previous.getJSONObject("store").toString()));mut.put("after_hash",sha(next.toString()));
+            mut.put("before_hash",sha(previous.getJSONObject("store").toString()));mut.put("after_hash",sha(body));
             db.insertOrThrow("mutations",null,mut);
             if(!action.isEmpty()){
                 ContentValues aud=new ContentValues();aud.put("id",UUID.randomUUID().toString());aud.put("revision",newRev);aud.put("action",action);aud.put("reason",reason);aud.put("at",now());
@@ -104,15 +104,19 @@ public final class DongDatabase extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         // Independently stored JSON snapshots survive SQLite database corruption, but remain
-        // in the app's private directory. The user should also export an encrypted document.
+        // in the app's private directory. Export a separate portable backup to private storage.
         String policy=next.optString("backupPolicy","change");
         if("change".equals(policy)){
-            try{backup("change");}catch(Exception ex){result.put("backupWarning","ذخیره انجام شد اما بک‌آپ داخلی ناموفق بود: "+ex.getMessage());}
+            try{backup("change",result);}catch(Exception ex){result.put("backupWarning","ذخیره انجام شد اما بک‌آپ داخلی ناموفق بود: "+ex.getMessage());}
         }
         return result;
     }
-    public synchronized void periodic() throws Exception {
-        JSONObject current=get();if(current==null)return;
+    public synchronized JSONObject load() throws Exception {
+        JSONObject current = get();
+        if (current != null) periodic(current);
+        return current;
+    }
+    private void periodic(JSONObject current) throws Exception {
         String policy=current.getJSONObject("store").optString("backupPolicy","change");
         if(!"hourly".equals(policy)&&!"daily".equals(policy))return;
         long threshold="hourly".equals(policy)?3_600_000L:86_400_000L;
@@ -122,11 +126,14 @@ public final class DongDatabase extends SQLiteOpenHelper {
                 catch(Exception ignored){}
             }
         }
-        backup(policy);
+        backup(policy, current);
     }
     private File snapshotFile(String id){return new File(snapshotDir,"dang-"+id+".json");}
     public synchronized JSONObject backup(String reason) throws Exception {
         JSONObject current=get();if(current==null)throw new IllegalStateException("داده برای بک‌آپ موجود نیست");
+        return backup(reason, current);
+    }
+    private JSONObject backup(String reason, JSONObject current) throws Exception {
         final String id=System.currentTimeMillis()+"-"+UUID.randomUUID();
         final String timestamp=now(),name="dang-"+id+".json";
         final JSONObject envelope=new JSONObject().put("format","dang-native-snapshot").put("createdAt",timestamp).put("revision",current.getInt("revision")).put("store",current.getJSONObject("store"));
@@ -165,53 +172,6 @@ public final class DongDatabase extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT body FROM backup_manifest WHERE id=?",new String[]{id})){
             if(!c.moveToFirst())throw new IllegalArgumentException("بک‌آپ پیدا نشد.");
             return new JSONObject().put("store",new JSONObject(c.getString(0)));
-        }
-    }
-
-    /** Completely separate SQLite tables for trips: never reuse household state or financial events. */
-    private static void ensureTravel(SQLiteDatabase db){
-        db.execSQL("CREATE TABLE IF NOT EXISTS travel_state (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, body TEXT NOT NULL, changed_at TEXT NOT NULL)");
-        db.execSQL("CREATE TABLE IF NOT EXISTS travel_backups (revision INTEGER PRIMARY KEY, created_at TEXT NOT NULL, body TEXT NOT NULL)");
-    }
-    public synchronized JSONObject getTravel() throws Exception {
-        SQLiteDatabase db=getWritableDatabase();ensureTravel(db);
-        try(Cursor c=db.rawQuery("SELECT revision,body FROM travel_state WHERE id=1",null)){
-            if(!c.moveToFirst())return new JSONObject().put("revision",0).put("travel",new JSONObject().put("version",1).put("trips",new JSONArray()));
-            return new JSONObject().put("revision",c.getInt(0)).put("travel",new JSONObject(c.getString(1)));
-        }
-    }
-    public synchronized JSONObject saveTravel(JSONObject travel,int expectedRevision) throws Exception {
-        if(travel.optInt("version",-1)!=1||!travel.has("trips")||!(travel.opt("trips") instanceof JSONArray))
-            throw new IllegalArgumentException("ساختار دنگ سفر نامعتبر است.");
-        final SQLiteDatabase db=getWritableDatabase();ensureTravel(db);db.beginTransaction();
-        try{
-            int revision=0;
-            try(Cursor c=db.rawQuery("SELECT revision FROM travel_state WHERE id=1",null)){
-                if(c.moveToFirst())revision=c.getInt(0);
-            }
-            if(revision!=expectedRevision)throw new IllegalStateException("داده سفر تغییر کرده است؛ دوباره بارگذاری کن.");
-            int nextRevision=revision+1;
-            ContentValues cv=new ContentValues();cv.put("id",1);cv.put("revision",nextRevision);cv.put("body",travel.toString());cv.put("changed_at",now());
-            db.insertWithOnConflict("travel_state",null,cv,SQLiteDatabase.CONFLICT_REPLACE);
-            ContentValues backup=new ContentValues();backup.put("revision",nextRevision);backup.put("created_at",now());backup.put("body",travel.toString());
-            db.insertOrThrow("travel_backups",null,backup);
-            db.execSQL("DELETE FROM travel_backups WHERE revision NOT IN (SELECT revision FROM travel_backups ORDER BY revision DESC LIMIT 60)");
-            db.setTransactionSuccessful();
-            return new JSONObject().put("revision",nextRevision).put("travel",travel);
-        }finally{db.endTransaction();}
-    }
-    public synchronized JSONArray listTravelBackups() throws Exception {
-        SQLiteDatabase db=getWritableDatabase();ensureTravel(db);JSONArray result=new JSONArray();
-        try(Cursor c=db.rawQuery("SELECT revision,created_at FROM travel_backups ORDER BY revision DESC LIMIT 60",null)){
-            while(c.moveToNext())result.put(new JSONObject().put("revision",c.getInt(0)).put("createdAt",c.getString(1)));
-        }
-        return result;
-    }
-    public synchronized JSONObject readTravelBackup(int revision) throws Exception {
-        SQLiteDatabase db=getWritableDatabase();ensureTravel(db);
-        try(Cursor c=db.rawQuery("SELECT body FROM travel_backups WHERE revision=?",new String[]{String.valueOf(revision)})){
-            if(!c.moveToFirst())throw new IllegalArgumentException("نسخه پشتیبان سفر پیدا نشد.");
-            return new JSONObject(c.getString(0));
         }
     }
 }

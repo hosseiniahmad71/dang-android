@@ -194,10 +194,10 @@ public class StartupTest {
   try(android.os.ParcelFileDescriptor close=InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("input keyevent 4")){new android.os.ParcelFileDescriptor.AutoCloseInputStream(close).readAllBytes();}
   js("document.querySelector('.search-dialog-heading button').click();return true");until("!document.querySelector('.search-dialog[open]')");
   assertEquals("true",js("var b=document.querySelector('.mobile-nav button.active');return getComputedStyle(b,'::before').display==='none'"));
-  tap(".mobile-nav button","ثبت عملیات");tap(".operation-tabs button b","تسویه و اصلاح");
+  tap(".mobile-nav button","ثبت عملیات");until("document.querySelector('.operation-tabs button')");tap(".operation-tabs button b","تسویه و اصلاح");
   js("document.querySelector('.settlement-help-button').click();return true");
   assertEquals("true",js("var b=document.querySelector('.settlement-help-button'),r=b.getBoundingClientRect();return Math.abs(r.width-r.height)<1&&getComputedStyle(b.querySelector('svg')).opacity==='1'&&!!document.querySelector('.settlement-explanation')"));screenshot("08-settlement-help");
-  tap(".mobile-nav button","ثبت عملیات");tap(".operation-tabs button b","واریز دنگ");
+  tap(".mobile-nav button","ثبت عملیات");until("document.querySelector('.operation-tabs button')");tap(".operation-tabs button b","واریز دنگ");
   until("document.querySelector('.deposit-member-list')");
   js("document.querySelector('form button[type=submit]').click();return true");
   until("document.querySelector('.db-status').textContent.includes('ذخیره شد')");assertEquals(1,eventCount());
@@ -223,8 +223,8 @@ public class StartupTest {
   js("var o=Array.from(document.querySelectorAll('.search-dialog[open] [role=option]')).find(x=>x.textContent.includes('وجه امانی'));if(!o)throw Error('Missing funded custody source');o.click();return true");
   js("document.querySelector('form button[type=submit]').click();return true");
   until("JSON.parse(DongNative.invoke(JSON.stringify({op:'get'}))).value.store.events.length===3");
-  tap(".mobile-nav button","اقساط");screenshot("02-installments");
-  tap(".mobile-nav button","تاریخچه");assertEquals("3",js("return document.querySelectorAll('.record').length"));
+  tap(".mobile-nav button","اقساط");until("document.querySelector('.book-filters')");screenshot("02-installments");
+  tap(".mobile-nav button","تاریخچه");until("document.querySelector('.record')");assertEquals("3",js("return document.querySelectorAll('.record').length"));
   js("document.querySelector('.record-kind-purchase button').click();return true");
   until("document.querySelector('.dong-dialog[role=dialog]')");
   assertEquals("true",js("return document.querySelector('.dong-dialog h2').textContent.includes('تأیید ابطال سند')"));

@@ -48,7 +48,7 @@ public class TravelTest {
    JSONObject house=db.get();
    String householdBefore=house==null?null:house.getJSONObject("store").toString();
    int householdRevision=house==null?-1:house.getInt("revision");
-   JSONObject old=db.getTravel();
+   JSONObject old=new LegacyArchive(db).getTravel();
    int revision=old.getInt("revision");
    JSONObject travel=new JSONObject().put("version",1).put("trips",new JSONArray()
       .put(new JSONObject().put("id","journey-native-test").put("name","سفر آزمایشی")
@@ -61,14 +61,14 @@ public class TravelTest {
          .put("amount",175001).put("category","اقامتگاه").put("paidBy","test-a")
          .put("forMembers",new JSONArray().put("test-a").put("test-b")).put("note","آزمایشی")))
        .put("settlements",new JSONArray())));
-   JSONObject saved=db.saveTravel(travel,revision);
+   JSONObject saved=new LegacyArchive(db).saveTravel(travel,revision);
    assertEquals(revision+1,saved.getInt("revision"));
-   assertEquals(175001,db.getTravel().getJSONObject("travel").getJSONArray("trips")
+   assertEquals(175001,new LegacyArchive(db).getTravel().getJSONObject("travel").getJSONArray("trips")
     .getJSONObject(0).getJSONArray("expenses").getJSONObject(0).getInt("amount"));
-   assertEquals(revision+1,db.listTravelBackups().getJSONObject(0).getInt("revision"));
-   assertEquals("سفر آزمایشی",db.readTravelBackup(revision+1)
+   assertEquals(revision+1,new LegacyArchive(db).listTravelBackups().getJSONObject(0).getInt("revision"));
+   assertEquals("سفر آزمایشی",new LegacyArchive(db).readTravelBackup(revision+1)
     .getJSONArray("trips").getJSONObject(0).getString("name"));
-   try {db.saveTravel(travel,revision);fail("Stale travel revision was accepted");}
+   try {new LegacyArchive(db).saveTravel(travel,revision);fail("Stale travel revision was accepted");}
    catch(IllegalStateException expected){assertTrue(expected.getMessage().contains("تغییر"));}
    JSONObject after=db.get();
    assertEquals(householdRevision,after==null?-1:after.getInt("revision"));
