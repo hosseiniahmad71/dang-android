@@ -10,8 +10,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import androidx.test.platform.app.InstrumentationRegistry;
-import org.json.JSONObject;
-import org.json.JSONArray;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
@@ -36,57 +34,17 @@ public class TravelTest {
   assertTrue("Travel WebView callback timed out",latch.await(10,TimeUnit.SECONDS));
   return "true".equals(response.get());
  }
- @Test public void travelDashboardSwitchDoesNotWhiteScreen() throws Exception {
+ @Test public void householdDashboardDoesNotExposeTravel() throws Exception {
   boolean ready=false;
-  for(int i=0;i<160;i++){if(evaluate("document.querySelector('.travel-entry-banner button')")){ready=true;break;}Thread.sleep(150);}
-  assertTrue("Home dashboard never loaded",ready);
-  assertTrue("Travel entry click failed",evaluate("(document.querySelector('.travel-entry-banner button').click(),true)"));
-  boolean opened=false;
-  for(int i=0;i<80;i++){if(evaluate("!!document.querySelector('.travel-page .travel-tabs')")){opened=true;break;}Thread.sleep(150);}
-  assertTrue("Separate travel UI did not render",opened);
-  assertTrue("New companion editor missing",evaluate("(document.querySelector('.travel-new-shortcut')?.click(),true)"));
-  boolean editor=false;
-  for(int i=0;i<50;i++){if(evaluate("!!document.querySelector('.travel-member-input-row input')")){editor=true;break;}Thread.sleep(100);}
-  assertTrue("Professional member input did not render",editor);
-  assertTrue("Comma-separated textarea still present",evaluate("!document.querySelector('.travel-page textarea')"));
-
-  assertTrue("Return home button missing",evaluate("!!document.querySelector('.travel-shell .topbar-actions button')"));
-  assertTrue("Return click failed",evaluate("(document.querySelector('.travel-shell .topbar-actions button').click(),true)"));
-  boolean home=false;
-  for(int i=0;i<80;i++){if(evaluate("!!document.querySelector('.travel-entry-banner')")){home=true;break;}Thread.sleep(150);}
-  assertTrue("House dashboard not restored",home);
+  for(int i=0;i<160;i++){if(evaluate("!!document.querySelector('.metric-grid')")){ready=true;break;}Thread.sleep(150);}
+  assertTrue("Household dashboard did not render",ready);
+  assertTrue("Travel UI must not be exposed",evaluate("!document.querySelector('.travel-entry-banner, .travel-page, .travel-shell')"));
  }
- @Test public void separateTravelRowsPersistWithoutMutatingHousehold() throws Exception {
-  DongDatabase db=new DongDatabase(InstrumentationRegistry.getInstrumentation().getTargetContext());
-  try {
-   JSONObject house=db.get();
-   String householdBefore=house==null?null:house.getJSONObject("store").toString();
-   int householdRevision=house==null?-1:house.getInt("revision");
-   JSONObject old=db.getTravel();
-   int revision=old.getInt("revision");
-   JSONObject travel=new JSONObject().put("version",1).put("trips",new JSONArray()
-      .put(new JSONObject().put("id","journey-native-test").put("name","سفر آزمایشی")
-       .put("kind","family").put("date","2026-10-23")
-       .put("participants",new JSONArray()
-        .put(new JSONObject().put("id","test-a").put("name","احمد"))
-        .put(new JSONObject().put("id","test-b").put("name","مریم")))
-       .put("expenses",new JSONArray()
-        .put(new JSONObject().put("id","expense-native-test").put("date","2026-10-23")
-         .put("amount",175001).put("category","اقامتگاه").put("paidBy","test-a")
-         .put("forMembers",new JSONArray().put("test-a").put("test-b")).put("note","آزمایشی")))
-       .put("settlements",new JSONArray())));
-   JSONObject saved=db.saveTravel(travel,revision);
-   assertEquals(revision+1,saved.getInt("revision"));
-   assertEquals(175001,db.getTravel().getJSONObject("travel").getJSONArray("trips")
-    .getJSONObject(0).getJSONArray("expenses").getJSONObject(0).getInt("amount"));
-   assertEquals(revision+1,db.listTravelBackups().getJSONObject(0).getInt("revision"));
-   assertEquals("سفر آزمایشی",db.readTravelBackup(revision+1)
-    .getJSONArray("trips").getJSONObject(0).getString("name"));
-   try {db.saveTravel(travel,revision);fail("Stale travel revision was accepted");}
-   catch(IllegalStateException expected){assertTrue(expected.getMessage().contains("تغییر"));}
-   JSONObject after=db.get();
-   assertEquals(householdRevision,after==null?-1:after.getInt("revision"));
-   assertEquals(householdBefore,after==null?null:after.getJSONObject("store").toString());
-  } finally {db.close();}
+ @Test public void freshHouseholdHasNoTripTables() {
+  try (DongDatabase db = new DongDatabase(InstrumentationRegistry.getInstrumentation().getTargetContext());
+       android.database.Cursor c = db.getReadableDatabase().rawQuery(
+         "SELECT name FROM sqlite_master WHERE name IN ('travel_state','travel_backups')", null)) {
+    assertEquals(0, c.getCount());
+  }
  }
 }

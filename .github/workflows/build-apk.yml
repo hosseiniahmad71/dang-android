@@ -61,6 +61,8 @@ jobs:
         run: node --test tests/finance-v71.test.mjs tests/v71-ui-contract.test.mjs
       - name: Test financial start boundary, card-owner attribution and cancellation history
         run: node --test tests/v72-period-purchase-history.test.mjs
+      - name: Reconcile annual UI finance report
+        run: npm run test:audit
       - name: Run complete regression suite
         run: node --test tests/*.test.mjs tests/ui-contract.test.cjs
       - name: Prepare disposable CI-only validation signer
@@ -72,7 +74,7 @@ jobs:
           echo 'DONG_KEY_PASSWORD=ci-validation-only' >> "$GITHUB_ENV"
       - name: Build release payload for runtime validation
         run: cd android && gradle --no-daemon assembleRelease assembleReleaseAndroidTest -PdongTestBuildType=release
-      - name: Build previous 1.0.3 with the same disposable CI signing key
+      - name: Build previous release with the same disposable CI signing key
         run: |
           set -euo pipefail
           BASE_COMMIT="$(node -p "require('./release/release.json').previousRelease.sourceCommit")"
@@ -139,3 +141,4 @@ jobs:
       - name: Remove disposable CI key
         if: always()
         run: rm -f "$RUNNER_TEMP/dong-validation.jks"
+

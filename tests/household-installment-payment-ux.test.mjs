@@ -82,7 +82,7 @@ test('reject overpayments and spoofed member-cash payments; preserve existing le
  assert.equal(project(s3).credits[period+'|a'],501);
 });
 test('UI contract: direct installments, member drilldown and backup success without exposing content URI',()=>{
- const ui=readFileSync('src/main.tsx','utf8');
+ const ui=['main','operations','dashboard','installments'].map(f=>readFileSync('src/'+f+'.tsx','utf8')).join('\n');
  const settings=readFileSync('src/settings.tsx','utf8');
  const css=readFileSync('src/style.css','utf8');
  assert.match(ui,/پرداخت این قسط/);
@@ -91,9 +91,10 @@ test('UI contract: direct installments, member drilldown and backup success with
  assert.match(ui,/چه کسی واقعاً پرداخت کرد/);
  assert.match(ui,/className="metric-grid"/);
  assert.match(ui,/className=\{`metric metric-\$\{tone\} metric-button`\}/);
- assert.match(ui,/openAudit\("member",m.id\)/);
+ assert.match(ui,/openAudit\('member', m.id\)/);
  assert.match(ui,/AuditDetailView/);
  assert.doesNotMatch(settings,/status\('پشتیبان بدون رمز ذخیره شد: '\+x.location\)/);
- assert.match(settings,/نام فایل: '\+x.filename/);
- assert.match(css,/\.status-note,\.toast/);
+ assert.match(settings,/نام فایل: ' \+ x.filename/);
+ assert.match(css,/\.status-note,\s*\.toast/);
 });
+

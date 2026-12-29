@@ -1,18 +1,18 @@
 {
   "product": "Dong",
   "appNameFa": "دُنگ",
-  "versionName": "1.0.6",
-  "versionCode": 22,
+  "versionName": "1.0.7",
+  "versionCode": 23,
   "applicationId": "ir.dong.household",
   "certificateSha256": "8f5ee72bc0e7586b8b6188e6817f4c616bad2df7546da7595291e7ea36911d93",
   "signingKeyAlias": "dong-release",
   "releaseLine": "dong-stable-update",
   "previousRelease": {
-    "versionCode": 21,
-    "versionName": "1.0.5",
+    "versionCode": 22,
+    "versionName": "1.0.6",
     "applicationId": "ir.dong.household",
     "certificateSha256": "8f5ee72bc0e7586b8b6188e6817f4c616bad2df7546da7595291e7ea36911d93",
-    "sourceCommit": "bbd8915cebed25ec1d9b35bf1d967e654af04def"
+    "sourceCommit": "0f62940ba2304d51b1b9d7f0f07c1dd6f8b56c74"
   },
   "oldPackagesNotUpgradable": [
     "ir.dang.household",

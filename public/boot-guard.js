@@ -3,7 +3,7 @@
   'use strict';
   var ready = false, lastReport = '', timer;
   function report(error) {
-    return 'Dong V1.0.6 startup diagnostic\n' + new Date().toISOString() + '\n' +
+    return 'Dong V1.0.7 startup diagnostic\n' + new Date().toISOString() + '\n' +
       navigator.userAgent + '\n' + String(error && (error.stack || error.message) || error);
   }
   function fail(error) {
@@ -36,3 +36,4 @@
   };
   timer = setTimeout(function () { if (!ready) fail('Startup timed out after 20 seconds; UI/SQLite did not report ready.'); }, 20000);
 }());
+

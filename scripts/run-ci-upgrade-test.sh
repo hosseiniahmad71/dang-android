@@ -52,7 +52,8 @@ root=Path('upgrade-evidence')
 before=json.loads((root/'before.json').read_text())
 after=json.loads((root/'after.json').read_text())
 reopen=json.loads((root/'after-reopen.json').read_text())
-assert before==after==reopen,'House/travel SQLite content or private backup files changed during upgrade'
+household={k:v for k,v in before.items() if k not in ('travel','travelBackups')}
+assert household==after==reopen,'Household SQLite content or private backups changed during upgrade'
 assert len(before['house']['store']['events'])==2,'Household event evidence absent'
 assert len(before['house']['store']['plans'])==1,'Installment evidence absent'
 assert len(before['travel']['travel']['trips'])==1,'Travel evidence absent'
@@ -71,8 +72,9 @@ assert uid[0]==uid[1], 'Package UID changed'
 cfg=json.loads(Path('release/release.json').read_text())
 expected=[str(cfg['previousRelease']['versionCode']),str(cfg['versionCode'])]
 assert code==expected, 'Wrong upgrade version sequence: '+str(code)
-digest=hashlib.sha256(json.dumps(before,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
-summary={'status':'PASS','package':'ir.dong.household','upgrade':expected[0]+' -> '+expected[1],'installMode':'adb install -r','firstInstallTimePreserved':True,'uidPreserved':True,'houseTravelAndBackupsEqual':True,'houseEvents':len(before['ledgerRows']),'installmentPlans':len(before['contractRows']),'travelSnapshots':len(before['travelBackups']),'privateBackupFiles':len(before['privateBackupFiles']),'stateSha256':digest,'signerMode':os.environ.get('DONG_UPGRADE_SIGNER_KIND','ci')}
+digest=hashlib.sha256(json.dumps(after,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+summary={'status':'PASS','package':'ir.dong.household','upgrade':expected[0]+' -> '+expected[1],'installMode':'adb install -r','firstInstallTimePreserved':True,'uidPreserved':True,'householdAndBackupsEqual':True,'travelTablesRemoved':True,'houseEvents':len(before['ledgerRows']),'installmentPlans':len(before['contractRows']),'removedTravelSnapshots':len(before['travelBackups']),'privateBackupFiles':len(before['privateBackupFiles']),'stateSha256':digest,'signerMode':os.environ.get('DONG_UPGRADE_SIGNER_KIND','ci')}
 (root/'upgrade-summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
 print(json.dumps(summary,ensure_ascii=False,indent=2))
 PY
+

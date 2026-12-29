@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {TRAVEL_CATEGORIES,EMPTY_TRAVEL,validateTravel,validateTravelChange,summarizeTrip} from '../src/travel-ledger.mjs';
+import {TRAVEL_CATEGORIES,EMPTY_TRAVEL,validateTravel,validateTravelChange,summarizeTrip} from './travel-ledger.mjs';
 import {readFileSync} from 'node:fs';
 const p=()=>({id:randomUUID(),name:'همسفر'});
 function trip(){
@@ -52,17 +52,22 @@ test('prior travel records cannot be silently removed, rewritten or mixed with h
  const deleted=structuredClone(previous);deleted.trips=[];
  assert.throws(()=>validateTravelChange(previous,deleted),/حذف سفر/);
 });
-test('storage APIs remain separate and include transaction revision and independent backups',()=>{
- const java=readFileSync('android/app/src/main/java/ir/dong/household/DongDatabase.java','utf8');
- const bridge=readFileSync('android/app/src/main/java/ir/dong/household/MainActivity.java','utf8');
- const native=readFileSync('src/native-runtime.mjs','utf8');
- const server=readFileSync('server/store.mjs','utf8');
- const main=readFileSync('src/main.tsx','utf8');
- const ui=readFileSync('src/travel.tsx','utf8');
- for(const x of [java,server]){assert.match(x,/travel_state/);assert.match(x,/travel_backups/)}
- assert.match(bridge,/case "travelGet"/);assert.match(bridge,/case "travelSave"/);
- assert.match(native,/validateTravelChange\(old.travel,x.travel\)/);
- assert.match(main,/onTravel=\{\(\)=>setSpace\('travel'\)\}/);
- assert.match(ui,/dong-travel-backup/);
- assert.doesNotMatch(ui,/store\.events|contributionOverrides|startPeriod/);
+test('upgrade removes legacy tables while retaining the household, even after reopening',async()=>{
+ const {DangStore}=await import('../server/store.mjs');
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const directory=await mkdtemp(join(tmpdir(),'dong-retirement-'));
+ let db;
+ try {
+   db=await new DangStore({directory}).open();
+   db.db.exec("CREATE TABLE travel_state(body TEXT); INSERT INTO travel_state VALUES('trip'); CREATE TABLE travel_backups(body TEXT); INSERT INTO travel_backups VALUES('snapshot');");
+   const before=db.get();
+   for(let i=0;i<2;i++){
+     db.close();
+     db=await new DangStore({directory}).open();
+     assert.deepEqual(db.get(),before);
+     assert.equal(db.db.prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('travel_state','travel_backups')").get().n,0);
+   }
+ }finally{db?.close();await rm(directory,{recursive:true,force:true})}
 });
