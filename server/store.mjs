@@ -108,6 +108,14 @@ export class DangStore {
     // Refuse silent reset after database corruption or incompatible data.
     const state = this.get();
     validateStore(state.store);
+    // Retire only the independent workspace, preserving every household record.
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.exec('DROP TABLE IF EXISTS travel_backups; DROP TABLE IF EXISTS travel_state; COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
     // Existing state from earlier schema versions can be mirrored without changing it.
     if (
       this.db.prepare('SELECT COUNT(*) AS n FROM ledger_events').get().n === 0 &&

@@ -15,9 +15,12 @@ public class UpgradeTest {
   android.content.Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
   JSONObject state=new JSONObject();
   state.put("house",db.get());
-  state.put("travel",new LegacyArchive(db).getTravel());
+  if ("before".equals(phase)) {
+   LegacyArchive legacy = new LegacyArchive(db);
+   state.put("travel",legacy.getTravel());
+   state.put("travelBackups",legacy.listTravelBackups());
+  }
   state.put("houseBackups",db.list());
-  state.put("travelBackups",new LegacyArchive(db).listTravelBackups());
   JSONArray ledger=new JSONArray(),contracts=new JSONArray();
   try(android.database.Cursor c=db.getReadableDatabase().rawQuery(
     "SELECT id,kind,date,amount_toman,payload,revision FROM ledger_events ORDER BY id",null)){
@@ -98,13 +101,11 @@ public class UpgradeTest {
   assertEquals("upgrade-pay",store.getJSONArray("events").getJSONObject(1).getString("id"));
   assertEquals(1,store.getJSONArray("plans").length());
   assertEquals("upgrade-plan",store.getJSONArray("plans").getJSONObject(0).getString("id"));
-  JSONObject travel=new LegacyArchive(db).getTravel();
-  assertEquals(1,travel.getInt("revision"));
-  JSONArray trips=travel.getJSONObject("travel").getJSONArray("trips");
-  assertEquals(1,trips.length());
-  assertEquals("upgrade-trip",trips.getJSONObject(0).getString("id"));
-  assertEquals(101,trips.getJSONObject(0).getJSONArray("expenses").getJSONObject(0).getInt("amount"));
-  assertTrue("Travel backup must survive upgrade",new LegacyArchive(db).listTravelBackups().length()>=1);
+  assertEquals(2, db.getReadableDatabase().getVersion());
+  try (android.database.Cursor c = db.getReadableDatabase().rawQuery(
+     "SELECT name FROM sqlite_master WHERE name IN ('travel_state','travel_backups')", null)) {
+   assertEquals("Both retired tables must be absent", 0, c.getCount());
+  }
   String phase=InstrumentationRegistry.getArguments().getString("snapshot","after");
   if(!phase.equals("after")&&!phase.equals("after-reopen"))throw new IllegalArgumentException("Invalid snapshot phase");
   exportSnapshot(db,phase);

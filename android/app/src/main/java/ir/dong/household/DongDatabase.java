@@ -21,7 +21,7 @@ public final class DongDatabase extends SQLiteOpenHelper {
     private final File snapshotDir;
 
     public DongDatabase(Context ctx) {
-        super(ctx, "dong.sqlite", null, 1);
+        super(ctx, "dong.sqlite", null, 2);
         snapshotDir = new File(ctx.getFilesDir(), "backups");
         if (!snapshotDir.exists() && !snapshotDir.mkdirs()) throw new IllegalStateException("Unable to create backup folder");
     }
@@ -36,7 +36,13 @@ public final class DongDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_backup_time ON backup_manifest(created_at DESC)");
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
-        throw new IllegalStateException("Unsupported database migration; do not delete financial data");
+        if (oldVersion != 1 || newVersion != 2) {
+            throw new IllegalStateException("Unsupported household database migration");
+        }
+        // SQLiteOpenHelper wraps this migration and user_version update in one transaction.
+        // Earlier installs created these tables only after the trips workspace was opened.
+        db.execSQL("DROP TABLE IF EXISTS travel_backups");
+        db.execSQL("DROP TABLE IF EXISTS travel_state");
     }
     private static String now(){return Instant.now().toString();}
     private static String sha(String data) throws Exception {

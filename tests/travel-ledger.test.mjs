@@ -52,10 +52,22 @@ test('prior travel records cannot be silently removed, rewritten or mixed with h
  const deleted=structuredClone(previous);deleted.trips=[];
  assert.throws(()=>validateTravelChange(previous,deleted),/حذف سفر/);
 });
-test('historical travel data survives without a household UI',()=>{
- const java=readFileSync('android/app/src/main/java/ir/dong/household/DongDatabase.java','utf8');
- const archive=readFileSync('android/app/src/androidTest/java/ir/dong/household/LegacyArchive.java','utf8');
- assert.match(archive,/travel_state/);assert.match(archive,/travel_backups/);
- assert.doesNotMatch(java,/travel_state|travel_backups|saveTravel/);
- assert.doesNotMatch(java,/DROP TABLE/i);
+test('upgrade removes legacy tables while retaining the household, even after reopening',async()=>{
+ const {DangStore}=await import('../server/store.mjs');
+ const {mkdtemp,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const directory=await mkdtemp(join(tmpdir(),'dong-retirement-'));
+ let db;
+ try {
+   db=await new DangStore({directory}).open();
+   db.db.exec("CREATE TABLE travel_state(body TEXT); INSERT INTO travel_state VALUES('trip'); CREATE TABLE travel_backups(body TEXT); INSERT INTO travel_backups VALUES('snapshot');");
+   const before=db.get();
+   for(let i=0;i<2;i++){
+     db.close();
+     db=await new DangStore({directory}).open();
+     assert.deepEqual(db.get(),before);
+     assert.equal(db.db.prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('travel_state','travel_backups')").get().n,0);
+   }
+ }finally{db?.close();await rm(directory,{recursive:true,force:true})}
 });
